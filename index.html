@@ -10,39 +10,36 @@
         .container { max-width: 650px; margin: 0 auto; background: #161b22; padding: 25px; border-radius: 12px; border: 1px solid #30363d; box-shadow: 0 8px 24px rgba(0,0,0,0.5); }
         h2 { color: #58a6ff; margin-top: 0; text-align: center; }
         label { display: block; margin-top: 15px; margin-bottom: 5px; font-weight: 600; color: #8b949e; }
-        input, select { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #30363d; background: #0d1117; color: #f0f6fc; font-size: 14px; outline: none; }
-        input:focus, select:focus { border-color: #58a6ff; }
-        .btn { width: 100%; margin-top: 15px; background: #238636; color: #ffffff; border: none; padding: 12px; font-weight: bold; border-radius: 8px; cursor: pointer; font-size: 15px; transition: 0.2s; }
+        input { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #30363d; background: #0d1117; color: #f0f6fc; font-size: 14px; outline: none; }
+        input:focus { border-color: #58a6ff; }
+        .btn { width: 100%; margin-top: 20px; background: #238636; color: #ffffff; border: none; padding: 12px; font-weight: bold; border-radius: 8px; cursor: pointer; font-size: 15px; transition: 0.2s; }
         .btn:hover { background: #2ea043; }
         .btn-copy { background: #1f6feb; margin-top: 10px; }
         .btn-copy:hover { background: #388bfd; }
-        textarea { width: 100%; height: 200px; background: #0d1117; color: #7ee787; border: 1px solid #30363d; border-radius: 8px; padding: 12px; font-family: monospace; font-size: 13px; resize: vertical; margin-top: 5px; }
+        textarea { width: 100%; height: 220px; background: #0d1117; color: #7ee787; border: 1px solid #30363d; border-radius: 8px; padding: 12px; font-family: monospace; font-size: 13px; resize: vertical; margin-top: 5px; }
         .status { margin-top: 12px; font-size: 14px; color: #58a6ff; font-weight: bold; text-align: center; }
     </style>
 </head>
 <body>
     <div class="container">
-        <h2>OwO Farm - Channel ID Extractor</h2>
+        <h2>OwO Farm - Direct ID Extractor</h2>
         
-        <label for="tokenInput">Discord Bot Token:</label>
-        <input type="password" id="tokenInput" placeholder="Naya Bot Token Yaha Paste Karo..." />
-        <button class="btn" onclick="fetchGuilds()">Fetch Servers</button>
+        <label for="tokenInput">Bot Token:</label>
+        <input type="password" id="tokenInput" placeholder="Discord Bot Token Paste Karo..." />
+
+        <label for="guildIdInput">Server (Guild) ID:</label>
+        <input type="text" id="guildIdInput" placeholder="Server ki ID yaha daalo..." />
+
+        <label for="categoryIdInput">Category ID:</label>
+        <input type="text" id="categoryIdInput" placeholder="Category ki ID yaha daalo..." />
+
+        <button class="btn" onclick="fetchChannelsByIDs()">Extract Channel IDs</button>
 
         <div id="status" class="status"></div>
 
-        <label for="guildSelect">Select Server:</label>
-        <select id="guildSelect" disabled onchange="fetchCategories()">
-            <option value="">-- First Load Bot Token --</option>
-        </select>
-
-        <label for="categorySelect">Select Category:</label>
-        <select id="categorySelect" disabled onchange="fetchChannels()">
-            <option value="">-- Choose Category --</option>
-        </select>
-
         <div style="margin-top: 15px;">
-            <label for="outputArea">Extracted Channel IDs:</label>
-            <textarea id="outputArea" readonly placeholder="Category select karte hi IDs yaha aayengi..."></textarea>
+            <label for="outputArea">Extracted Channels & IDs:</label>
+            <textarea id="outputArea" readonly placeholder="IDs yaha aayengi..."></textarea>
             <button class="btn btn-copy" onclick="copyToClipboard()">Copy All IDs</button>
         </div>
     </div>
@@ -51,87 +48,58 @@
         const CORS_PROXY = "https://corsproxy.io/?";
         const DISCORD_API = "https://discord.com/api/v10";
 
-        let botToken = "";
-        let globalChannels = [];
-
-        async function discordFetch(endpoint) {
-            const url = CORS_PROXY + encodeURIComponent(`${DISCORD_API}${endpoint}`);
-            const res = await fetch(url, {
-                headers: { "Authorization": `Bot ${botToken}` }
-            });
-            if (!res.ok) throw new Error(`API Error: ${res.status}`);
-            return await res.json();
-        }
-
-        async function fetchGuilds() {
-            botToken = document.getElementById('tokenInput').value.trim();
+        async function fetchChannelsByIDs() {
+            const token = document.getElementById('tokenInput').value.trim();
+            const guildId = document.getElementById('guildIdInput').value.trim();
+            const categoryId = document.getElementById('categoryIdInput').value.trim();
             const statusDiv = document.getElementById('status');
-            const guildSelect = document.getElementById('guildSelect');
-
-            if (!botToken) {
-                alert("Pehle apna Naya Bot Token daalo!");
-                return;
-            }
-
-            statusDiv.innerText = "Discord API Connect ho raha hai...";
-
-            try {
-                const guilds = await discordFetch("/users/@me/guilds");
-                guildSelect.innerHTML = '<option value="">-- Select Server --</option>';
-                guilds.forEach(g => {
-                    guildSelect.innerHTML += `<option value="${g.id}">${g.name}</option>`;
-                });
-                guildSelect.disabled = false;
-                statusDiv.innerText = "Connected Successfully!";
-            } catch (err) {
-                statusDiv.innerText = "Error: Invalid Token ya CORS issue.";
-                alert("Token check karo ya Portal se naya Reset Token generate karo!");
-            }
-        }
-
-        async function fetchCategories() {
-            const guildId = document.getElementById('guildSelect').value;
-            const categorySelect = document.getElementById('categorySelect');
-            const statusDiv = document.getElementById('status');
-
-            if (!guildId) return;
-
-            statusDiv.innerText = "Categories fetch ho rahi hain...";
-            categorySelect.disabled = true;
-
-            try {
-                globalChannels = await discordFetch(`/guilds/${guildId}/channels`);
-                const categories = globalChannels.filter(c => c.type === 4);
-
-                categorySelect.innerHTML = '<option value="">-- Select Category --</option>';
-                categories.forEach(cat => {
-                    categorySelect.innerHTML += `<option value="${cat.id}">${cat.name}</option>`;
-                });
-
-                categorySelect.disabled = false;
-                statusDiv.innerText = "Categories Loaded!";
-            } catch (err) {
-                statusDiv.innerText = "Channels load nahi ho paaye.";
-            }
-        }
-
-        function fetchChannels() {
-            const categoryId = document.getElementById('categorySelect').value;
             const outputArea = document.getElementById('outputArea');
 
-            if (!categoryId) {
-                outputArea.value = '';
+            if (!token || !guildId || !categoryId) {
+                alert("Kripya Bot Token, Server ID aur Category ID teeno fill karein!");
                 return;
             }
 
-            const textChannels = globalChannels.filter(c => c.parent_id === categoryId && c.type === 0);
+            statusDiv.innerText = "Fetching channels...";
+            outputArea.value = "";
 
-            let resultText = "";
-            textChannels.forEach(ch => {
-                resultText += `${ch.name} : ${ch.id}\n`;
-            });
+            try {
+                const endpoint = `/guilds/${guildId}/channels`;
+                const url = CORS_PROXY + encodeURIComponent(`${DISCORD_API}${endpoint}`);
+                
+                const res = await fetch(url, {
+                    headers: { "Authorization": `Bot ${token}` }
+                });
 
-            outputArea.value = resultText || "Is category me koi text channel nahi mila.";
+                if (!res.ok) {
+                    throw new Error(`API Error: ${res.status}`);
+                }
+
+                const allChannels = await res.json();
+
+                // Selected Category ke text channels (type 0 = Text Channel) filter karna
+                const textChannels = allChannels.filter(
+                    c => c.parent_id === categoryId && c.type === 0
+                );
+
+                if (textChannels.length === 0) {
+                    statusDiv.innerText = "Koi Text Channel nahi mila!";
+                    outputArea.value = "Is Category ID ke under koi text channels nahi mile. Check karein ki Category ID sahi hai ya nahi.";
+                    return;
+                }
+
+                let resultText = "";
+                textChannels.forEach(ch => {
+                    resultText += `${ch.name} : ${ch.id}\n`;
+                });
+
+                outputArea.value = resultText;
+                statusDiv.innerText = `Done! Total ${textChannels.length} channels mile.`;
+
+            } catch (err) {
+                statusDiv.innerText = "Failed! Server ID, Category ID ya Bot Token check karo.";
+                alert("Error: Data fetch nahi ho paya. Token aur IDs double check karo!");
+            }
         }
 
         function copyToClipboard() {
@@ -139,7 +107,7 @@
             if (!outputArea.value) return;
             outputArea.select();
             document.execCommand("copy");
-            alert("IDs clipboard par copy ho gayi hain!");
+            alert("Sari IDs copy ho gayi!");
         }
     </script>
 </body>
